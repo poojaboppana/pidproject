@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Dashboard</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <h2>Upload Dataset</h2>
+  <% if (message) { %><p><%= message %></p><% } %>
+
+  <form method="POST" action="/upload" enctype="multipart/form-data">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <input type="text" name="name" placeholder="Dataset name" required>
+    <input type="file" name="file" accept=".xlsx" required>
+    <button>Upload</button>
+  </form>
+
+
+</body>
+</html>

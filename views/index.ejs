@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Home</title>
+  <style>
+    /* Dark background and font */
+    body, html {
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+      height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      color: #fff;
+      text-align: center;
+    }
+
+    /* Heading styling */
+    h1 {
+      font-size: 3rem;
+      margin-bottom: 25px;
+      text-shadow: 0 0 10px #00ffff, 0 0 20px #00ffff;
+      animation: fadeInDown 1s ease forwards;
+    }
+
+    /* Links styling as glowing buttons */
+    p a {
+      text-decoration: none;
+      color: #fff;
+      font-weight: bold;
+      margin: 0 15px;
+      padding: 12px 25px;
+      border-radius: 50px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 2px solid #00ffff;
+      box-shadow: 0 0 10px #00ffff, 0 0 20px #00ffff;
+      transition: all 0.3s ease;
+    }
+
+    p a:hover {
+      background: rgba(0, 255, 255, 0.2);
+      box-shadow: 0 0 20px #00ffff, 0 0 40px #00ffff;
+      transform: scale(1.1);
+    }
+
+    /* Fade in animation */
+    @keyframes fadeInDown {
+      0% {
+        opacity: 0;
+        transform: translateY(-50px);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+  </style>
+</head>
+<body>
+  <h1><%= message %></h1>
+  <p><a href="/login">Login</a> | <a href="/register">Register</a></p>
+</body>
+</html>
