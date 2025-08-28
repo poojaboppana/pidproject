@@ -4,7 +4,6 @@ import express from "express";
 import mongoose from "mongoose";
 import helmet from "helmet";
 import cors from "cors";
-import rateLimit from "express-rate-limit";
 import mongoSanitize from "express-mongo-sanitize";
 import xss from "xss-clean";
 import morgan from "morgan";
@@ -31,7 +30,7 @@ const app = express();
 
 // ====== Middleware ======
 app.use(express.json());
-app.use(express.urlencoded({ extended: true })); // parse form data
+app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
 app.use(helmet());
 app.use(cors());
@@ -39,18 +38,7 @@ app.use(mongoSanitize());
 app.use(xss());
 app.use(morgan("dev"));
 
-// Rate Limiting
-app.use(
-  rateLimit({
-    windowMs: 1 * 60 * 1000, // 1 minute
-    max: 10,
-  })
-);
-
-// CSRF Protection
-const csrfProtection = csrf({ cookie: true });
-
-// Serve static files
+// ====== Serve static files ======
 app.use(express.static(path.join(__dirname, "public")));
 
 // ====== View Engine ======
@@ -83,6 +71,9 @@ const User = mongoose.model("User", userSchema);
 let bannedList = [];
 let datasets = [];
 
+// ====== Failed login tracker ======
+const loginAttempts = {}; // { email: { count, lastAttemptTime, blockedUntil } }
+
 // ====== Auth Middleware ======
 const authMiddleware = (req, res, next) => {
   const token = req.cookies.token;
@@ -105,11 +96,11 @@ app.get("/", (req, res) => {
 });
 
 // Register
-app.get("/register", csrfProtection, (req, res) => {
+app.get("/register", csrf({ cookie: true }), (req, res) => {
   res.render("register", { csrfToken: req.csrfToken(), error: null });
 });
 
-app.post("/register", csrfProtection, async (req, res) => {
+app.post("/register", csrf({ cookie: true }), async (req, res) => {
   try {
     let { name, email, phone, password } = req.body;
     name = name.trim();
@@ -138,15 +129,27 @@ app.post("/register", csrfProtection, async (req, res) => {
 });
 
 // Login
-app.get("/login", csrfProtection, (req, res) => {
+app.get("/login", csrf({ cookie: true }), (req, res) => {
   res.render("login", { csrfToken: req.csrfToken(), error: null, success: null });
 });
 
-app.post("/login", csrfProtection, async (req, res) => {
+app.post("/login", csrf({ cookie: true }), async (req, res) => {
   try {
     let { email, password } = req.body;
     email = email.trim().toLowerCase();
     password = password.trim();
+
+    const now = Date.now();
+    const attempts = loginAttempts[email] || { count: 0, lastAttemptTime: 0, blockedUntil: 0 };
+
+    if (attempts.blockedUntil > now) {
+      const waitMinutes = Math.ceil((attempts.blockedUntil - now) / 60000);
+      return res.render("login", {
+        csrfToken: req.csrfToken(),
+        error: `⚠️ Possible brute-force attack detected. Try again in ${waitMinutes} minutes.`,
+        success: null,
+      });
+    }
 
     const user = await User.findOne({ email });
     if (!user) throw new Error("Invalid credentials");
@@ -154,21 +157,44 @@ app.post("/login", csrfProtection, async (req, res) => {
     const isMatch = await bcrypt.compare(password, user.password);
     if (!isMatch) throw new Error("Invalid credentials");
 
+    // Reset attempts
+    loginAttempts[email] = { count: 0, lastAttemptTime: 0, blockedUntil: 0 };
+
     const token = jwt.sign({ id: user._id }, process.env.JWT_SECRET, { expiresIn: "1h" });
     res.cookie("token", token, { httpOnly: true });
     res.redirect("/dashboard");
   } catch (err) {
-    res.render("login", { csrfToken: req.csrfToken(), error: "❌ " + err.message, success: null });
+    const attempts = loginAttempts[req.body.email] || { count: 0, lastAttemptTime: 0, blockedUntil: 0 };
+    const now = Date.now();
+
+    if (now - attempts.lastAttemptTime > 60 * 1000) {
+      attempts.count = 1;
+    } else {
+      attempts.count += 1;
+    }
+    attempts.lastAttemptTime = now;
+
+    if (attempts.count >= 5) attempts.blockedUntil = now + 5 * 60 * 1000;
+
+    loginAttempts[req.body.email] = attempts;
+
+    return res.render("login", {
+      csrfToken: req.csrfToken(),
+      error: attempts.count >= 5
+        ? "⚠️ Possible brute-force attack detected. Try again in 5 minutes."
+        : "❌ " + err.message,
+      success: null,
+    });
   }
 });
 
 // Dashboard
-app.get("/dashboard", authMiddleware, csrfProtection, (req, res) => {
+app.get("/dashboard", authMiddleware, csrf({ cookie: true }), (req, res) => {
   res.render("dashboard", { datasets, csrfToken: req.csrfToken(), message: null });
 });
 
 // Logout
-app.post("/logout", csrfProtection, (req, res) => {
+app.post("/logout", csrf({ cookie: true }), (req, res) => {
   res.clearCookie("token");
   res.redirect("/");
 });
@@ -176,32 +202,57 @@ app.post("/logout", csrfProtection, (req, res) => {
 // Excel Upload
 const upload = multer({ dest: "uploads/" });
 
-app.get("/upload", authMiddleware, csrfProtection, (req, res) => {
+app.get("/upload", authMiddleware, csrf({ cookie: true }), (req, res) => {
   res.render("upload", { message: null, csrfToken: req.csrfToken() });
 });
 
-app.post("/upload", authMiddleware, upload.single("file"), csrfProtection, async (req, res) => {
+app.post("/upload", authMiddleware, upload.single("file"), csrf({ cookie: true }), async (req, res) => {
   try {
     if (!req.file) throw new Error("No file uploaded");
 
+    // Read uploaded Excel
     const workbook = new ExcelJS.Workbook();
     await workbook.xlsx.readFile(req.file.path);
-
     const sheet = workbook.worksheets[0];
-    bannedList = [];
 
+    // Update banned list
+    bannedList = [];
     sheet.eachRow((row, idx) => {
       if (idx === 1) return; // skip header
-      const [name, email, phone] = row.values.slice(1);
+      const [name, email, phone, aadhar, password] = row.values.slice(1);
       bannedList.push({ name, email, phone });
     });
 
-    datasets.push({ name: req.body.name, rowCount: sheet.rowCount });
+    // Save original file in uploads/
+    const newFileName = `uploads/${Date.now()}_${req.file.originalname}`;
+    fs.renameSync(req.file.path, newFileName);
 
-    // Remove uploaded file after reading
-    // fs.unlinkSync(req.file.path);
+    // Create a clean Excel (remove phone, password, aadhar)
+    const cleanWorkbook = new ExcelJS.Workbook();
+    const cleanSheet = cleanWorkbook.addWorksheet("CleanData");
 
-    res.render("upload", { message: "✅ Ban list updated!", csrfToken: req.csrfToken() });
+    // Add header
+    cleanSheet.addRow(["Name", "Email"]);
+
+    // Add rows without sensitive info
+    sheet.eachRow((row, idx) => {
+      if (idx === 1) return;
+      const [name, email] = row.values.slice(1);
+      cleanSheet.addRow([name, email]);
+    });
+
+    const cleanFileName = `uploads/clean_${Date.now()}_${req.file.originalname}`;
+    await cleanWorkbook.xlsx.writeFile(cleanFileName);
+
+    // Store dataset info
+    datasets.push({
+      name: req.body.name || req.file.originalname,
+      rowCount: sheet.rowCount,
+      filePath: newFileName,
+      cleanFilePath: cleanFileName,
+    });
+
+    res.render("upload", { message: `✅ Upload successful! Clean file: ${cleanFileName}`, csrfToken: req.csrfToken() });
   } catch (err) {
     res.render("upload", { message: "❌ " + err.message, csrfToken: req.csrfToken() });
   }

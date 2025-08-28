@@ -3,63 +3,148 @@
 <head>
   <title>Home</title>
   <style>
-    /* Dark background and font */
+    /* Full-screen animated gradient background */
     body, html {
       margin: 0;
       padding: 0;
-      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-      background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
       height: 100vh;
+      overflow: hidden;
       display: flex;
       justify-content: center;
       align-items: center;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
       color: #fff;
       text-align: center;
+      background: linear-gradient(-45deg, #0f2027, #203a43, #2c5364, #1c1c1c);
+      background-size: 400% 400%;
+      animation: gradientBG 20s ease infinite;
+      position: relative;
     }
 
-    /* Heading styling */
+    @keyframes gradientBG {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    /* Overlay neon lines */
+    .line {
+      position: absolute;
+      width: 2px;
+      height: 200%;
+      background: rgba(0, 255, 255, 0.3);
+      animation: moveLine 10s linear infinite;
+    }
+
+    @keyframes moveLine {
+      0% { transform: translateY(-100%) rotate(0deg); }
+      100% { transform: translateY(100%) rotate(360deg); }
+    }
+
+    /* Particle layers for depth */
+    .particle {
+      position: absolute;
+      background: #00ffff;
+      border-radius: 50%;
+      opacity: 0.6;
+      animation: float 15s linear infinite;
+    }
+
+    .particle.small { width: 2px; height: 2px; animation-duration: 10s; }
+    .particle.medium { width: 4px; height: 4px; animation-duration: 15s; }
+    .particle.large { width: 6px; height: 6px; animation-duration: 20s; }
+
+    @keyframes float {
+      0% { transform: translateY(0) translateX(0); }
+      50% { transform: translateY(-50px) translateX(50px); }
+      100% { transform: translateY(0) translateX(0); }
+    }
+
+    /* Heading */
     h1 {
-      font-size: 3rem;
-      margin-bottom: 25px;
-      text-shadow: 0 0 10px #00ffff, 0 0 20px #00ffff;
-      animation: fadeInDown 1s ease forwards;
+      font-size: 3.5rem;
+      margin-bottom: 35px;
+      text-shadow: 0 0 10px #0ff, 0 0 20px #0ff, 0 0 30px #0ff;
+      z-index: 10;
+      position: relative;
+      animation: fadeIn 2s ease forwards;
     }
 
-    /* Links styling as glowing buttons */
+    @keyframes fadeIn {
+      0% { opacity: 0; transform: translateY(-50px); }
+      100% { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Buttons */
     p a {
       text-decoration: none;
       color: #fff;
       font-weight: bold;
       margin: 0 15px;
-      padding: 12px 25px;
+      padding: 15px 35px;
       border-radius: 50px;
-      background: rgba(255, 255, 255, 0.05);
+      background: rgba(0, 255, 255, 0.1);
       border: 2px solid #00ffff;
-      box-shadow: 0 0 10px #00ffff, 0 0 20px #00ffff;
+      box-shadow: 0 0 10px #0ff, 0 0 20px #0ff, 0 0 40px #0ff inset;
       transition: all 0.3s ease;
+      position: relative;
+      z-index: 10;
     }
 
     p a:hover {
-      background: rgba(0, 255, 255, 0.2);
-      box-shadow: 0 0 20px #00ffff, 0 0 40px #00ffff;
+      background: rgba(0, 255, 255, 0.3);
       transform: scale(1.1);
+      box-shadow: 0 0 20px #0ff, 0 0 40px #0ff, 0 0 60px #0ff inset;
     }
 
-    /* Fade in animation */
-    @keyframes fadeInDown {
-      0% {
-        opacity: 0;
-        transform: translateY(-50px);
-      }
-      100% {
-        opacity: 1;
-        transform: translateY(0);
-      }
+    /* Neon glow pulse */
+    p a::after {
+      content: "";
+      position: absolute;
+      top: -50%;
+      left: -50%;
+      width: 200%;
+      height: 200%;
+      background: radial-gradient(circle, rgba(0,255,255,0.4) 0%, transparent 60%);
+      opacity: 0;
+      border-radius: 50%;
+      pointer-events: none;
+      transition: opacity 0.3s;
     }
+
+    p a:hover::after {
+      opacity: 1;
+    }
+
   </style>
 </head>
 <body>
   <h1><%= message %></h1>
   <p><a href="/login">Login</a> | <a href="/register">Register</a></p>
+
+  <script>
+    // Generate multiple particles
+    const particleCount = 80;
+    const sizes = ['small', 'medium', 'large'];
+
+    for (let i = 0; i < particleCount; i++) {
+      const particle = document.createElement('div');
+      const size = sizes[Math.floor(Math.random() * sizes.length)];
+      particle.className = 'particle ' + size;
+      particle.style.left = Math.random() * window.innerWidth + 'px';
+      particle.style.top = Math.random() * window.innerHeight + 'px';
+      document.body.appendChild(particle);
+    }
+
+    // Generate moving lines
+    const lineCount = 15;
+    for (let i = 0; i < lineCount; i++) {
+      const line = document.createElement('div');
+      line.className = 'line';
+      line.style.left = Math.random() * window.innerWidth + 'px';
+      line.style.animationDuration = (5 + Math.random() * 10) + 's';
+      document.body.appendChild(line);
+    }
+  </script>
 </body>
 </html>

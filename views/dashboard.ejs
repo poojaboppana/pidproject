@@ -2,19 +2,110 @@
 <html>
 <head>
   <title>Dashboard</title>
-  <link rel="stylesheet" href="/styles.css">
+  <style>
+    /* Full screen gradient background */
+    body, html {
+      margin: 0;
+      padding: 0;
+      height: 100vh;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: linear-gradient(120deg, #f9f871, #00ffea, #7fff00);
+      background-size: 300% 300%;
+      animation: gradientShift 12s ease infinite;
+      color: #fff;
+    }
+
+    @keyframes gradientShift {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    /* Container styling */
+    .upload-container {
+      background: rgba(0, 0, 0, 0.2);
+      padding: 40px 50px;
+      border-radius: 20px;
+      box-shadow: 0 0 20px rgba(255, 255, 0, 0.4), 0 0 30px rgba(0, 255, 255, 0.3);
+      text-align: center;
+      width: 400px;
+      max-width: 90%;
+    }
+
+    h2 {
+      margin-bottom: 25px;
+      font-size: 2rem;
+      color: #ffff00;
+      text-shadow: 0 0 5px #ffff00, 0 0 15px #00ffea;
+    }
+
+    input[type="text"], input[type="file"] {
+      width: 100%;
+      padding: 12px 15px;
+      margin: 10px 0;
+      border-radius: 25px;
+      border: 2px solid rgba(255, 255, 0, 0.7);
+      background: rgba(255, 255, 255, 0.1);
+      color: #fff;
+      font-size: 1rem;
+      outline: none;
+      transition: all 0.3s ease;
+    }
+
+    input[type="text"]:focus, input[type="file"]:focus {
+      background: rgba(0, 255, 234, 0.2);
+      box-shadow: 0 0 15px #ffff00, 0 0 25px #00ffea;
+      border-color: #00ffea;
+    }
+
+    button {
+      width: 100%;
+      padding: 12px 0;
+      margin-top: 15px;
+      border-radius: 25px;
+      border: 2px solid #7fff00;
+      background: rgba(127, 255, 0, 0.2);
+      color: #fff;
+      font-size: 1.1rem;
+      font-weight: bold;
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+
+    button:hover {
+      background: rgba(255, 255, 0, 0.3);
+      box-shadow: 0 0 15px #ffff00, 0 0 25px #00ffea inset;
+      transform: scale(1.05);
+    }
+
+    p {
+      color: #fff;
+      margin-bottom: 15px;
+      font-weight: bold;
+      text-shadow: 0 0 5px #00ffea;
+    }
+
+    @media (max-width: 450px) {
+      .upload-container {
+        padding: 30px 20px;
+      }
+    }
+  </style>
 </head>
 <body>
-  <h2>Upload Dataset</h2>
-  <% if (message) { %><p><%= message %></p><% } %>
+  <div class="upload-container">
+    <h2>Upload Dataset</h2>
+    <% if (message) { %><p><%= message %></p><% } %>
 
-  <form method="POST" action="/upload" enctype="multipart/form-data">
-    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-    <input type="text" name="name" placeholder="Dataset name" required>
-    <input type="file" name="file" accept=".xlsx" required>
-    <button>Upload</button>
-  </form>
-
-
+    <form method="POST" action="/upload" enctype="multipart/form-data">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <input type="text" name="name" placeholder="Dataset name" required>
+      <input type="file" name="file" accept=".xlsx" required>
+      <button>Upload</button>
+    </form>
+  </div>
 </body>
 </html>
